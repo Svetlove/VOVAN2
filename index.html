@@ -278,12 +278,11 @@
     </div>
 
     <script>
-        // Подключаем MP3 файлы (они должны лежать в той же папке, что и index.html)
+        // Подключаем MP3 файлы
         const soundHello = new Audio('hello.mp3');
         const soundTrade = new Audio('trade.mp3');
         const soundDone = new Audio('done.mp3');
         
-        // Предзагрузка звуков для быстрого воспроизведения
         soundHello.preload = 'auto';
         soundTrade.preload = 'auto';
         soundDone.preload = 'auto';
@@ -298,14 +297,13 @@
 
         // Функция воспроизведения звука
         function playSound(audioObj) {
-            audioObj.currentTime = 0; // Сброс на начало
-            audioObj.play().catch(e => console.log('Ошибка воспроизведения (нужен клик):', e));
+            audioObj.currentTime = 0; 
+            audioObj.play().catch(e => console.log('Ошибка воспроизведения:', e));
         }
 
         // Сценарий 1: Нажатие "Позвонить"
         function startCall() {
-            // ХИТРОСТЬ ДЛЯ IPHONE: iOS блокирует аудио, если оно запускается не по клику.
-            // Мы запускаем еле слышный звук и сразу останавливаем его, чтобы "разблокировать" аудио-движок.
+            // Разблокировка аудио для iPhone (играем беззвучно и останавливаем)
             soundHello.volume = 0.01;
             soundHello.play().then(() => {
                 soundHello.pause();
@@ -313,30 +311,32 @@
                 soundHello.volume = 1.0;
             }).catch(()=>{});
 
+            // Показываем экран вызова
             showScreen('screen-calling');
             
-            // Через 2.5 секунды переходим на экран "Вован слушает"
-            setTimeout(() => {
+            // Включаем приветствие Вована
+            playSound(soundHello);
+
+            // КАК ТОЛЬКО HELLO.MP3 ЗАКОНЧИТСЯ — переключаем экран
+            soundHello.onended = function() {
                 showScreen('screen-listening');
-                playSound(soundHello); // Играет "Алло, Вован слушает"
-            }, 2500);
+            };
         }
 
         // Сценарий 2: Нажатие "Отправить запрос"
         function askRequest() {
             showScreen('screen-return');
-            playSound(soundTrade); // Играет "А что взамен?"
+            playSound(soundTrade);
         }
 
         // Сценарий 3: Нажатие "Завершить звонок"
         function finishCall() {
             showScreen('screen-done');
-            playSound(soundDone); // Играет "Сделка заключена"
+            playSound(soundDone);
         }
 
         // Сценарий 4: Нажатие "Позвонить ещё раз"
         function resetApp() {
-            // Останавливаем все звуки, если вдруг что-то играет
             soundHello.pause();
             soundTrade.pause();
             soundDone.pause();
