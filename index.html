@@ -277,7 +277,7 @@
         <a href="https://t.me/isvetlove" target="_blank">Здесь могла быть ваша реклама, telegram @isvetlove</a>
     </div>
 
-    <script>
+<script>
         // Подключаем MP3 файлы
         const soundHello = new Audio('hello.mp3');
         const soundTrade = new Audio('trade.mp3');
@@ -295,44 +295,44 @@
             document.getElementById(screenId).classList.add('active');
         }
 
-        // Функция воспроизведения звука
-        function playSound(audioObj) {
-            audioObj.currentTime = 0; 
-            audioObj.play().catch(e => console.log('Ошибка воспроизведения:', e));
-        }
-
         // Сценарий 1: Нажатие "Позвонить"
         function startCall() {
-            // Разблокировка аудио для iPhone (играем беззвучно и останавливаем)
-            soundHello.volume = 0.01;
-            soundHello.play().then(() => {
-                soundHello.pause();
-                soundHello.currentTime = 0;
-                soundHello.volume = 1.0;
-            }).catch(()=>{});
-
-            // Показываем экран вызова
             showScreen('screen-calling');
-            
-            // Включаем приветствие Вована
-            playSound(soundHello);
 
-            // КАК ТОЛЬКО HELLO.MP3 ЗАКОНЧИТСЯ — переключаем экран
+            // СТРАХОВКА: Если аудио не загрузится за 4 секунды, экран переключится принудительно
+            let failSafeTimer = setTimeout(() => {
+                console.log("Аудио не загрузилось вовремя. Принудительный переход.");
+                showScreen('screen-listening');
+            }, 4000);
+
+            // Настраиваем событие окончания трека ДО его запуска
             soundHello.onended = function() {
+                clearTimeout(failSafeTimer); // Отменяем страховку, так как аудио успешно доиграло
                 showScreen('screen-listening');
             };
+
+            // Пытаемся включить звук
+            soundHello.currentTime = 0;
+            soundHello.play().catch(error => {
+                console.log('Ошибка воспроизведения (файл не найден или заблокирован):', error);
+                // Если звук заблокирован, перекидываем на следующий экран через 2 секунды
+                clearTimeout(failSafeTimer);
+                setTimeout(() => showScreen('screen-listening'), 2000);
+            });
         }
 
         // Сценарий 2: Нажатие "Отправить запрос"
         function askRequest() {
             showScreen('screen-return');
-            playSound(soundTrade);
+            soundTrade.currentTime = 0;
+            soundTrade.play().catch(e => console.log('Ошибка trade.mp3:', e));
         }
 
         // Сценарий 3: Нажатие "Завершить звонок"
         function finishCall() {
             showScreen('screen-done');
-            playSound(soundDone);
+            soundDone.currentTime = 0;
+            soundDone.play().catch(e => console.log('Ошибка done.mp3:', e));
         }
 
         // Сценарий 4: Нажатие "Позвонить ещё раз"
@@ -340,16 +340,13 @@
             soundHello.pause();
             soundTrade.pause();
             soundDone.pause();
-            
             showScreen('screen-start');
         }
 
-        // Регистрация Service Worker для оффлайн-режима
+        // Регистрация Service Worker
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
-                navigator.serviceWorker.register('sw.js').catch(err => {
-                    console.log('Ошибка регистрации SW: ', err);
-                });
+                navigator.serviceWorker.register('sw.js').catch(err => console.log(err));
             });
         }
     </script>
